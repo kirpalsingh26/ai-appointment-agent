@@ -1,0 +1,98 @@
+{
+  "name": "Dashboard Calendar Data (Webhook)",
+  "meta": {
+    "description": "Returns real Google Calendar events as JSON for the admin dashboard (live only, no demo)"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "appointments",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300],
+      "webhookId": "dashboard-appointments",
+      "notes": "Production URL: http://localhost:5678/webhook/appointments — must be Active"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "id"
+        },
+        "timeMin": "={{ $now.minus({ days: 60 }).toISO() }}",
+        "timeMax": "={{ $now.plus({ days: 90 }).toISO() }}",
+        "options": {
+          "singleEvents": true,
+          "orderBy": "startTime"
+        },
+        "returnAll": true
+      },
+      "id": "gcal",
+      "name": "Get Calendar Events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [280, 300],
+      "alwaysOutputData": true,
+      "notes": "alwaysOutputData=true so empty calendars still return JSON. Attach Google Calendar OAuth2."
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const tz = 'Asia/Kolkata';\nconst now = DateTime.now().setZone(tz);\nconst startOfToday = now.startOf('day');\nconst endOfToday = now.endOf('day');\nconst weekAhead = now.plus({ days: 7 });\n\nconst raw = (items || [])\n  .map((i) => i.json)\n  .filter((e) => e && (e.start || e.id || e.summary));\n\nconst events = raw.map((ev) => {\n  const startRaw = ev.start?.dateTime || ev.start?.date || null;\n  const endRaw = ev.end?.dateTime || ev.end?.date || null;\n  if (!startRaw) return null;\n  let start = DateTime.fromISO(String(startRaw), { zone: tz });\n  if (!start.isValid) start = DateTime.fromISO(String(startRaw));\n  if (!start.isValid) return null;\n  return {\n    id: ev.id || '',\n    title: ev.summary || 'Appointment',\n    description: ev.description || '',\n    start: start.toISO(),\n    end: endRaw || null,\n    date: start.toFormat('yyyy-MM-dd'),\n    time: String(startRaw).includes('T') ? start.toFormat('h:mm a') : 'All day',\n    status: (ev.status || 'confirmed').toLowerCase()\n  };\n}).filter(Boolean);\n\nconst stats = {\n  total: events.length,\n  today: events.filter((e) => {\n    const s = DateTime.fromISO(e.start);\n    return s >= startOfToday && s <= endOfToday;\n  }).length,\n  upcoming: events.filter((e) => {\n    const s = DateTime.fromISO(e.start);\n    return s > now && s <= weekAhead;\n  }).length,\n  cancelled: events.filter((e) => e.status === 'cancelled').length\n};\n\nconst bookedDates = [...new Set(events.map((e) => e.date))];\nconst weekStart = now.startOf('week');\nconst weekCounts = [0, 0, 0, 0, 0, 0, 0];\nevents.forEach((e) => {\n  const s = DateTime.fromISO(e.start);\n  if (s < weekStart || s >= weekStart.plus({ days: 7 })) return;\n  weekCounts[s.weekday - 1] += 1;\n});\n\nconst activity = events\n  .slice()\n  .sort((a, b) => String(b.start).localeCompare(String(a.start)))\n  .slice(0, 20)\n  .map((e) => {\n    const when = DateTime.fromISO(e.start);\n    const mins = Math.max(0, Math.round(now.diff(when, 'minutes').minutes));\n    let timeLabel = when.toFormat('ccc h:mm a');\n    if (when < now) {\n      if (mins < 60) timeLabel = mins + 'm ago';\n      else if (mins < 1440) timeLabel = Math.round(mins / 60) + 'h ago';\n      else timeLabel = Math.round(mins / 1440) + 'd ago';\n    }\n    return {\n      icon: e.status === 'cancelled' ? '🗑️' : '✅',\n      title: e.status === 'cancelled' ? 'Cancelled' : 'Appointment',\n      detail: e.title + ' · ' + e.date + ' ' + e.time,\n      time: timeLabel\n    };\n  });\n\nconst statusMix = {\n  confirmed: events.filter((e) => e.status === 'confirmed').length,\n  tentative: events.filter((e) => e.status === 'tentative').length,\n  cancelled: stats.cancelled,\n  other: events.filter((e) => !['confirmed', 'tentative', 'cancelled'].includes(e.status)).length\n};\n\nreturn [{\n  json: {\n    ok: true,\n    source: 'google-calendar',\n    generatedAt: now.toISO(),\n    timezone: tz,\n    stats,\n    weekCounts,\n    bookedDates,\n    events,\n    activity,\n    statusMix\n  }\n}];"
+      },
+      "id": "format",
+      "name": "Format Dashboard JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [560, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              { "name": "Access-Control-Allow-Origin", "value": "*" },
+              { "name": "Access-Control-Allow-Methods", "value": "GET, OPTIONS" },
+              { "name": "Access-Control-Allow-Headers", "value": "Content-Type" },
+              { "name": "Cache-Control", "value": "no-store" }
+            ]
+          }
+        }
+      },
+      "id": "respond",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [820, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Get Calendar Events", "type": "main", "index": 0 }]]
+    },
+    "Get Calendar Events": {
+      "main": [[{ "node": "Format Dashboard JSON", "type": "main", "index": 0 }]]
+    },
+    "Format Dashboard JSON": {
+      "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "staticData": null,
+  "tags": [{ "name": "dashboard" }, { "name": "calendar" }],
+  "pinData": {},
+  "versionId": "2.0.0"
+}

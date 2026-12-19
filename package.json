@@ -1,0 +1,16 @@
+{
+  "name": "ai-appointment-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI Appointment Booking Agent — Telegram + n8n + Gemini + Supabase + Google Calendar",
+  "scripts": {
+    "start": "bash scripts/start-all.sh",
+    "stop": "bash scripts/stop-all.sh",
+    "n8n": "bash scripts/start-n8n.sh",
+    "dashboard": "bash scripts/start-dashboard.sh",
+    "bridge": "bash scripts/start-telegram-bridge.sh",
+    "n8n:docker": "docker compose up -d",
+    "n8n:docker:stop": "docker compose down",
+    "fix:npm": "bash scripts/fix-npm.sh"
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "name": "Save Appointment to Supabase (OPTIONAL)",
+  "meta": {
+    "description": "OPTIONAL legacy webhook. appointment-workflow.json now saves to Supabase directly — you do not need to import or activate this file unless you prefer a separate save webhook."
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "supabase-save",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "hook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300],
+      "webhookId": "supabase-save",
+      "notes": "POST http://localhost:5678/webhook/supabase-save"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = items[0].json.body || items[0].json;\nconst starts = b.starts_at || b.startISO || null;\nconst ends = b.ends_at || b.endISO || null;\nlet date = b.appointment_date || b.date || '';\nlet time = b.appointment_time || b.time || '';\nif ((!date || !time) && starts) {\n  const d = DateTime.fromISO(String(starts));\n  if (d.isValid) {\n    date = date || d.toFormat('yyyy-MM-dd');\n    time = time || d.toFormat('h:mm a');\n  }\n}\nconst row = {\n  telegram_chat_id: String(b.telegram_chat_id || b.chatId || ''),\n  name: b.name || '',\n  purpose: b.purpose || b.extracted?.purpose || 'Appointment',\n  appointment_date: date,\n  appointment_time: time,\n  starts_at: starts,\n  ends_at: ends,\n  status: b.status || 'confirmed',\n  google_event_id: b.google_event_id || b.eventId || '',\n  timezone: b.timezone || 'Asia/Kolkata',\n  raw_message: b.raw_message || b.text || ''\n};\nif (!row.starts_at || !row.appointment_date) {\n  return [{ json: { ok: false, error: 'starts_at and appointment_date required', row } }];\n}\nreturn [{ json: { ok: true, row, action: b.action || 'insert' } }];"
+      },
+      "id": "normalize",
+      "name": "Normalize Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-ok",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL || 'https://YOUR_PROJECT.supabase.co' }}/rest/v1/appointments",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY || $env.SUPABASE_ANON_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY || $env.SUPABASE_ANON_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.row }}",
+        "options": {}
+      },
+      "id": "supabase-insert",
+      "name": "Insert Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 200],
+      "notes": "Set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in n8n env, or hardcode URL/headers. Prefer service_role for inserts."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, saved: $json } }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              { "name": "Access-Control-Allow-Origin", "value": "*" }
+            ]
+          }
+        }
+      },
+      "id": "respond-ok",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [940, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "respond-err",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [700, 420]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Normalize Row", "type": "main", "index": 0 }]]
+    },
+    "Normalize Row": {
+      "main": [[{ "node": "Valid?", "type": "main", "index": 0 }]]
+    },
+    "Valid?": {
+      "main": [
+        [{ "node": "Insert Supabase", "type": "main", "index": 0 }],
+        [{ "node": "Respond Error", "type": "main", "index": 0 }]
+      ]
+    },
+    "Insert Supabase": {
+      "main": [[{ "node": "Respond OK", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "staticData": null,
+  "tags": [{ "name": "supabase" }],
+  "pinData": {},
+  "versionId": "1.0.0"
+}

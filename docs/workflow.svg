@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1500" viewBox="0 0 900 1500" role="img" aria-label="Appointment booking workflow">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#070b16"/>
+      <stop offset="100%" stop-color="#0d1528"/>
+    </linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#162238"/>
+      <stop offset="100%" stop-color="#101a2e"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#93c5fd"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="1500" fill="url(#bg)"/>
+  <text x="60" y="60" fill="#e8eefc" font-family="DM Sans, Helvetica, Arial, sans-serif" font-size="26" font-weight="700">Booking Workflow</text>
+  <text x="60" y="90" fill="#8b9bb8" font-family="DM Sans, Helvetica, Arial, sans-serif" font-size="14">Telegram � AI � Calendar � Confirm</text>
+
+  <!-- steps -->
+  <g font-family="DM Sans, Helvetica, Arial, sans-serif">
+    <rect x="250" y="130" width="400" height="80" rx="16" fill="url(#box)" stroke="#3b82f6" stroke-width="2"/>
+    <text x="450" y="165" text-anchor="middle" fill="#e8eefc" font-size="17" font-weight="600">User Message</text>
+    <text x="450" y="190" text-anchor="middle" fill="#8b9bb8" font-size="13">Telegram Bot</text>
+
+    <line x1="450" y1="210" x2="450" y2="250" stroke="#93c5fd" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+    <rect x="250" y="250" width="400" height="80" rx="16" fill="url(#box)" stroke="#3b82f6" stroke-width="2"/>
+    <text x="450" y="285" text-anchor="middle" fill="#e8eefc" font-size="17" font-weight="600">Telegram Trigger (n8n)</text>
+    <text x="450" y="310" text-anchor="middle" fill="#8b9bb8" font-size="13">Ingest chatId + text</text>
+
+    <line x1="450" y1="330" x2="450" y2="370" stroke="#93c5fd" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+    <rect x="250" y="370" width="400" height="80" rx="16" fill="url(#box)" stroke="#06b6d4" stroke-width="2"/>
+    <text x="450" y="405" text-anchor="middle" fill="#e8eefc" font-size="17" font-weight="600">AI Extract (OpenAI / Gemini)</text>
+    <text x="450" y="430" text-anchor="middle" fill="#8b9bb8" font-size="13">name � date � time � purpose � missing</text>
+
+    <line x1="450" y1="450" x2="450" y2="490" stroke="#93c5fd" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+    <!-- diamond missing -->
+    <polygon points="450,500 560,560 450,620 340,560" fill="url(#box)" stroke="#fbbf24" stroke-width="2"/>
+    <text x="450" y="555" text-anchor="middle" fill="#e8eefc" font-size="15" font-weight="600">Missing?</text>
+    <text x="450" y="575" text-anchor="middle" fill="#8b9bb8" font-size="12">info check</text>
+
+    <!-- missing branch left -->
+    <line x1="340" y1="560" x2="160" y2="560" stroke="#93c5fd" stroke-width="2"/>
+    <line x1="160" y1="560" x2="160" y2="680" stroke="#93c5fd" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <rect x="40" y="680" width="240" height="80" rx="16" fill="url(#box)" stroke="#fbbf24" stroke-width="2"/>
+    <text x="160" y="715" text-anchor="middle" fill="#e8eefc" font-size="15" font-weight="600">Ask Follow-up</text>
+    <text x="160" y="740" text-anchor="middle" fill="#8b9bb8" font-size="12">Date / Time / Purpose</text>
+
+    <!-- continue down -->
+    <line x1="450" y1="620" x2="450" y2="680" stroke="#93c5fd" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="470" y="655" fill="#8b9bb8" font-size="12">No</text>
+    <text x="250" y="548" fill="#8b9bb8" font-size="12">Yes</text>
+
+    <rect x="250" y="680" width="400" height="80" rx="16" fill="url(#box)" stroke="#3b82f6" stroke-width="2"/>
+    <text x="450" y="715" text-anchor="middle" fill="#e8eefc" font-size="17" font-weight="600">Check Google Calendar</text>
+    <text x="450" y="740" text-anchor="middle" fill="#8b9bb8" font-size="13">Overlap vs requested slot</text>
+
+    <line x1="450" y1="760" x2="450" y2="810" stroke="#93c5fd" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+    <polygon points="450,820 560,880 450,940 340,880" fill="url(#box)" stroke="#34d399" stroke-width="2"/>
+    <text x="450" y="875" text-anchor="middle" fill="#e8eefc" font-size="15" font-weight="600">Free?</text>
+    <text x="450" y="895" text-anchor="middle" fill="#8b9bb8" font-size="12">slot check</text>
+
+    <!-- busy branch -->
+    <line x1="560" y1="880" x2="740" y2="880" stroke="#93c5fd" stroke-width="2"/>
+    <line x1="740" y1="880" x2="740" y2="1000" stroke="#93c5fd" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <rect x="620" y="1000" width="240" height="90" rx="16" fill="url(#box)" stroke="#f87171" stroke-width="2"/>
+    <text x="740" y="1035" text-anchor="middle" fill="#e8eefc" font-size="15" font-weight="600">Suggest Slots</text>
+    <text x="740" y="1060" text-anchor="middle" fill="#8b9bb8" font-size="12">User picks 1 / 2 / 3</text>
+    <text x="580" y="868" fill="#8b9bb8" font-size="12">Busy</text>
+
+    <line x1="450" y1="940" x2="450" y2="1000" stroke="#93c5fd" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="470" y="975" fill="#8b9bb8" font-size="12">Yes</text>
+
+    <rect x="250" y="1000" width="400" height="80" rx="16" fill="url(#box)" stroke="#34d399" stroke-width="2"/>
+    <text x="450" y="1035" text-anchor="middle" fill="#e8eefc" font-size="17" font-weight="600">Create Calendar Event</text>
+    <text x="450" y="1060" text-anchor="middle" fill="#8b9bb8" font-size="13">Summary = purpose</text>
+
+    <line x1="450" y1="1080" x2="450" y2="1140" stroke="#93c5fd" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <line x1="740" y1="1090" x2="740" y2="1180" stroke="#93c5fd" stroke-width="2"/>
+    <line x1="740" y1="1180" x2="450" y2="1180" stroke="#93c5fd" stroke-width="2"/>
+    <line x1="450" y1="1180" x2="450" y2="1220" stroke="#93c5fd" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+    <rect x="250" y="1220" width="400" height="80" rx="16" fill="url(#box)" stroke="#3b82f6" stroke-width="2"/>
+    <text x="450" y="1255" text-anchor="middle" fill="#e8eefc" font-size="17" font-weight="600">Send Confirmation</text>
+    <text x="450" y="1280" text-anchor="middle" fill="#8b9bb8" font-size="13">Telegram message</text>
+
+    <line x1="450" y1="1300" x2="450" y2="1360" stroke="#93c5fd" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+    <rect x="300" y="1360" width="300" height="70" rx="16" fill="#12203a" stroke="#3b82f6" stroke-width="2"/>
+    <text x="450" y="1402" text-anchor="middle" fill="#e8eefc" font-size="17" font-weight="600">Finish</text>
+  </g>
+</svg>
